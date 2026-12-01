@@ -304,7 +304,7 @@ function summary(){
 }
 
 function render(){draw();rows();legend()}
-document.title=`${DATA.spot} swells`;
+document.title=`${DATA.spot} swells · KelpCowboy`;
 document.getElementById("spot").textContent=DATA.spot;
 document.getElementById("when").textContent=`${DATA.time} · ${DATA.buoy_label||"buoy "+DATA.buoy}`;
 document.getElementById("size").textContent=`${DATA.breakers[0]}–${DATA.breakers[1]} ft`;

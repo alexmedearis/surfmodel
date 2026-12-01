@@ -1,4 +1,4 @@
-# Business model
+# KelpCowboy business model
 
 ## The pitch
 **Surf forecasts built from the seafloor up.** Every California break gets its own wave model: we trace

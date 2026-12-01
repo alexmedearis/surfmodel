@@ -1,4 +1,4 @@
-# Surf model (prototype)
+# KelpCowboy (prototype)
 
 Physics-based "spot filters" for California surf breaks, driven by live deep-water buoys
 (CDIP, or NOAA NDBC) for right now and by NOAA's WaveWatch III swell forecast for the next 7 days. Regions so far: SF Bay Area (Linda Mar, Ocean Beach, Mavericks, Stinson, Princeton Jetty) (checked against a nearshore buoy) and

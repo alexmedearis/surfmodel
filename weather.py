@@ -11,7 +11,7 @@ import numpy as np
 import requests
 import config
 
-UA = {"User-Agent": "surfmodel/0.1", "Accept": "application/geo+json"}
+UA = {"User-Agent": "KelpCowboy/0.1", "Accept": "application/geo+json"}
 KMH_TO_KT = 1 / 1.852
 
 def _get(url, params=None, tries=3, headers=None):
@@ -73,7 +73,7 @@ def wind_forecast(lat, lon):
 def _tide_events(station, day):                      # `day`: cache key (predictions don't change)
     start = dt.datetime.fromisoformat(day) - dt.timedelta(days=1)
     d = _get("https://api.tidesandcurrents.noaa.gov/api/prod/datagetter",
-             dict(product="predictions", application="surfmodel", begin_date=start.strftime("%Y%m%d"),
+             dict(product="predictions", application="KelpCowboy", begin_date=start.strftime("%Y%m%d"),
                   range=24 * 10, datum="MLLW", station=station, time_zone="gmt", units="english",
                   interval="hilo", format="json"), headers={"User-Agent": UA["User-Agent"]})
     if "predictions" not in d:

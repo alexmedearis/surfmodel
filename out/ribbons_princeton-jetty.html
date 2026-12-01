@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Swell ribbons</title>
+<title>Swell ribbons · KelpCowboy</title>
 <style>
 :root{--bg:#f4f3ee;--card:#ffffff;--text:#1f1e1c;--muted:#6b6a65;--line:#e5e3db;--chip:#efede6;
   --water:#e3eff8;--deep:#3d7fb8;--contour:#8fb6d9;--land:#e4e0d3;--coast:#b9b3a1;--halo:#ffffff}
@@ -518,7 +518,7 @@ function summary(){
 }
 
 function render(){draw();rows();legend()}
-document.title=`${DATA.spot} swells`;
+document.title=`${DATA.spot} swells · KelpCowboy`;
 document.getElementById("spot").textContent=DATA.spot;
 document.getElementById("when").textContent=`${DATA.time} · ${DATA.buoy_label||"buoy "+DATA.buoy}`;
 document.getElementById("size").textContent=`${DATA.breakers[0]}–${DATA.breakers[1]} ft`;

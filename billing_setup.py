@@ -11,7 +11,8 @@ theirs).
 import os, sys
 import stripe
 
-PRODUCT = "Surf model Pro"
+PRODUCT = "KelpCowboy Pro"
+OLD_PRODUCT = "Surf model Pro"
 PRICES = {"pro_monthly": (500, "month"), "pro_yearly": (4000, "year")}       # cents
 
 def main():
@@ -20,7 +21,14 @@ def main():
         stripe.api_base = os.environ["STRIPE_API_BASE"]
     mode = "live" if stripe.api_key.startswith(("sk_live", "rk_live")) else "test"
     have = {p.lookup_key: p for p in stripe.Price.list(lookup_keys=list(PRICES), limit=10).data}
-    product = next((p for p in stripe.Product.list(active=True, limit=100).data if p.name == PRODUCT), None)
+    products = list(stripe.Product.list(active=True, limit=100).auto_paging_iter())
+    product = next((p for p in products if p.name == OLD_PRODUCT and any(price.product == p.id for price in have.values())), None)
+    if product is None:
+        product = next((p for p in products if p.name == PRODUCT), None)
+    if product is None:
+        product = next((p for p in products if p.name == OLD_PRODUCT), None)
+    if product and product.name == OLD_PRODUCT:
+        product = stripe.Product.modify(product.id, name=PRODUCT)
     if product is None:
         product = stripe.Product.create(name=PRODUCT, description="Hourly 7-day surf forecasts with wind, tide and rating, and the lineup view, for every California spot.")
         print(f"created product {product.id}")
@@ -32,9 +40,13 @@ def main():
                                 lookup_key=key, nickname=f"Pro {interval}ly")
         print(f"{key}: created {p.id}, ${cents / 100:.0f}/{interval}")
     prices = stripe.Price.list(lookup_keys=list(PRICES), limit=10).data
-    if not stripe.billing_portal.Configuration.list(limit=1).data:
+    portals = list(stripe.billing_portal.Configuration.list(limit=100).auto_paging_iter())
+    for portal in portals:
+        if (portal.business_profile or {}).get("headline") == OLD_PRODUCT:
+            stripe.billing_portal.Configuration.modify(portal.id, business_profile={"headline": PRODUCT})
+    if not portals:
         stripe.billing_portal.Configuration.create(
-            business_profile={"headline": "Surf model Pro"},
+            business_profile={"headline": PRODUCT},
             features={"payment_method_update": {"enabled": True}, "invoice_history": {"enabled": True},
                       "subscription_cancel": {"enabled": True, "mode": "at_period_end"},
                       "subscription_update": {"enabled": True, "default_allowed_updates": ["price"], "proration_behavior": "create_prorations",
