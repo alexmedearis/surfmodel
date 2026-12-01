@@ -179,7 +179,7 @@ class SurfMap {
       ${f ? `<span>${sizeWord(f[0], f[1])}</span>` : ""}
       ${k.main ? `<span>${k.dir != null ? swellArrow(k.dir, 12) : ""} ${esc(k.main)}</span>` : ""}
       ${k.wind ? `<span>${swellArrow(k.wind.dir, 12)} ${k.wind.kt} kt ${esc(windWord(k.wind.rel, k.wind.kt))}</span>` : ""}</div>
-      <a class="ov-open" href="spot.html?spot=${encodeURIComponent(s.slug)}">Open ${esc(s.name)} →</a>`;
+      <a class="ov-open" href="/spots/${encodeURIComponent(s.slug)}">Open ${esc(s.name)} →</a>`;
     this.card.hidden = false;
     this.card.querySelector(".ov-x").onclick = e => { e.stopPropagation(); this.select(null); };
     this.draw();

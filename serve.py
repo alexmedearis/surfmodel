@@ -5,7 +5,7 @@
 Serves the site (web/) and the published data files (out/data, written by publish.py) at
 data/, the way the deployed site will see them. Publish first: python publish.py
 """
-import functools, http.server, os, sys
+import functools, http.server, os, re, sys
 import config
 
 WEB = os.path.join(config.HERE, "web")
@@ -14,6 +14,10 @@ DATA = os.path.join(config.OUT, "data")
 class Handler(http.server.SimpleHTTPRequestHandler):
     def translate_path(self, path):
         p = path.split("?", 1)[0].split("#", 1)[0]
+        if p.rstrip("/") == "/spots":
+            return os.path.join(WEB, "spots.html")
+        if re.fullmatch(r"/spots/[a-z0-9-]+/?", p):
+            return os.path.join(WEB, "spot.html")
         if p == "/data" or p.startswith("/data/"):
             rel = p[len("/data"):].lstrip("/")
             full = os.path.realpath(os.path.join(DATA, rel))

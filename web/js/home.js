@@ -43,7 +43,7 @@
     return t;
   }
   const windTag = c => `<span class="tag wind">${swellArrow(c.wind.dir, 12)}${c.wind.kt} kt ${esc(windWord(c.wind.rel, c.wind.kt))}</span>`;
-  const href = s => `spot.html?spot=${encodeURIComponent(s.slug)}`;
+  const href = s => `/spots/${encodeURIComponent(s.slug)}`;
   const sizeVar = c => condColor(c);                 // the card's edge: its rating
 
   function card(s) {

@@ -86,9 +86,9 @@ const Account = (function () {
   // ---------- signing in ----------
   const nextPage = () => {
     const n = new URLSearchParams(location.search).get("next") || "";
-    return /^[a-z]+\.html(\?[\w=&%.-]*)?$/.test(n) || n === "./" ? n : "";    // only pages on this site
+    return /^\/(?:spots(?:\/[a-z0-9-]+)?\/?)?(?:\?[^#\s]*)?$/.test(n) ? n : "";    // only pages on this site
   };
-  A.signInPage = () => `account.html?next=${encodeURIComponent(location.pathname.split("/").pop() + location.search || "./")}`;
+  A.signInPage = () => `account.html?next=${encodeURIComponent(location.pathname + location.search)}`;
   A.nextPage = nextPage;
   A.signInGoogle = async () => { const {auth, au} = await need(); await auth.signInWithPopup(au, new auth.GoogleAuthProvider()); };
   A.sendLink = async email => {
@@ -161,7 +161,7 @@ const Account = (function () {
     const here = location.pathname.endsWith("account.html");
     const link = (cls, text, href = A.signInPage()) => `<a class="${cls}" href="${here ? "account.html" : href}">${text}</a>`;
     el.innerHTML = p.tier === "anon"
-      ? `<a class="nav-link" href="welcome.html#pricing">Pricing</a>` + link("acct-btn", "Sign in")
+      ? `<a class="nav-link" href="./#pricing">Pricing</a>` + link("acct-btn", "Sign in")
       : link("acct-chip " + p.tier, p.tier === "trial" ? `Pro trial · ${p.daysLeft} day${p.daysLeft === 1 ? "" : "s"}`
           : p.tier === "pro" ? `Pro · ${p.daysLeft} day${p.daysLeft === 1 ? "" : "s"}` : p.tier === "paid" ? "Pro" : "Free plan", "account.html");
   }

@@ -1,5 +1,5 @@
 /* Accounts, community and marketing: the top-bar account chip, buttons, the Pro teaser, reports and cams
-   (spot page), the landing page (welcome.html) and the account page. Uses spot.css's theme variables. */
+   (spot page), the landing page (index.html) and the account page. Uses spot.css's theme variables. */
 
 /* ---------- top bar ---------- */
 .site .acct{margin-left:auto;display:inline-flex;align-items:center;gap:14px;font-size:14px}

@@ -88,11 +88,11 @@ async function loadSpot(slug) {
   };
 }
 
-// Load the spot named in the address (?spot=<slug>), then run the page's scripts in order.
+// Load the spot named in the address (/spots/<slug>), then run the page's scripts in order.
 async function bootSpot(scripts) {
   const status = document.getElementById("status");
-  const slug = new URLSearchParams(location.search).get("spot");
-  const fail = msg => { status.innerHTML = msg + ' <a href="./">See all spots</a>.'; status.hidden = false; };
+  const slug = location.pathname.match(/^\/spots\/([a-z0-9-]+)\/?$/)?.[1];
+  const fail = msg => { status.innerHTML = msg + ' <a href="/spots">See all spots</a>.'; status.hidden = false; };
   if (!slug) return fail("No spot chosen.");
   let data;
   if (typeof Account !== "undefined") await Account.ready;   // signed in first, for the Pro files
