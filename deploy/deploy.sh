@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Deploy the current code to a cloud environment: the jobs image, the three Cloud Run Jobs and
-# their schedules, the website and the Storage rules.
+# Deploy the current code to a cloud environment: the jobs image, the Cloud Run Jobs and their
+# schedules, the payments service, the website and the Storage/Firestore rules.
 #
 #   deploy/deploy.sh staging
 #   deploy/deploy.sh prod            (only from a clean, committed tree)
@@ -52,6 +52,12 @@ for JOB in hourly forecast nightly credits; do
   $G scheduler jobs "$VERB" http "surf-$JOB" --location="$REGION" --schedule="$(schedule "$JOB")" \
      --time-zone=UTC --uri="$URI" --http-method=POST --oauth-service-account-email="$SCHED_SA"
 done
+
+echo "== service surf-billing (payments; the site reaches it at /api through a Hosting rewrite)"
+$G run deploy surf-billing --region="$REGION" --image="$IMAGE" --command=python --args=billing.py \
+   --service-account="$JOBS_SA" --allow-unauthenticated --cpu=1 --memory=512Mi --max-instances=3 \
+   --set-env-vars="GOOGLE_CLOUD_PROJECT=$PROJECT,SITE_URL=https://$PROJECT.web.app" \
+   --set-secrets="STRIPE_SECRET_KEY=stripe-secret-key:latest,STRIPE_WEBHOOK_SECRET=stripe-webhook-secret:latest"
 
 echo "== website and Storage rules"
 python3 deploy/build_web.py "$ENV_NAME"

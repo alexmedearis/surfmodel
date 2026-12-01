@@ -7,8 +7,8 @@
 - An approved ("live") cam you added keeps Pro CAM_DAYS ahead of now, so it lapses soon after it's taken down.
 
 It recomputes from all the reports each run (idempotent: deleting a report takes its credit back), and only
-writes accounts whose `proUntil` changed. The browser can never write `proUntil` (firebase/firestore.rules);
-payments will set it the same way later.
+writes accounts whose `proUntil` changed. The browser can never write `proUntil` (firebase/firestore.rules).
+Subscriptions are separate (`paidUntil`, billing.py), so the two never overwrite each other.
 
 Talks to Firestore with the job's own credentials, or the emulator when FIRESTORE_EMULATOR_HOST is set.
 """

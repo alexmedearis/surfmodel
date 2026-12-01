@@ -44,13 +44,32 @@ These are the community loop, and they directly improve the product:
 - Later: **refer a friend**, both get a month.
 
 How it's enforced: the Pro files (`forecast.json`, `weather.json`, `lineup.*`) are readable only by an account whose
-trial is running or whose `proUntil` is in the future (firebase/storage.rules, checking Firestore). `proUntil`
+trial is running or whose `proUntil` (earned) or `paidUntil` (subscribed) is in the future (firebase/storage.rules, checking Firestore). `proUntil`
 can only be written by the server: the `credits` job recomputes it from reports and live cams every 15 minutes.
 Nobody can grant themselves Pro from the browser.
 
+## Payments (Stripe)
+- **Subscribe** on the account page: $5/month or $40/year through Stripe Checkout (Stripe's page; cards never
+  touch our code). Subscribing during the trial starts billing when the trial would have ended.
+- **Manage subscription** opens Stripe's customer portal: change card, switch plan, invoices, cancel (at the end
+  of the paid period).
+- `billing.py` (Cloud Run service `surf-billing`, reached at `/api` through a Hosting rewrite) creates those
+  sessions and receives Stripe's webhooks, copying the paid-through date onto the account as `paidUntil`
+  (+2 days' grace for retried payments). The Storage rules accept `paidUntil` like `proUntil`.
+- Going live, once: create the Stripe account, then
+  1. `STRIPE_SECRET_KEY=sk_test_... python billing_setup.py` (product, prices, portal), test mode first;
+  2. a webhook endpoint `https://<site>/api/webhook` for `checkout.session.completed` and
+     `customer.subscription.created/updated/deleted`;
+  3. the secret key and the webhook's signing secret into Secret Manager (`deploy/setup.sh` prints how);
+  4. repeat 1-3 with the live keys when ready to charge real cards. Turn on Stripe Tax and the receipt emails
+     in the dashboard.
+- Locally: `make emulators`, then `STRIPE_SECRET_KEY=sk_test_... make billing` and
+  `stripe listen --forward-to localhost:8090/api/webhook` (Stripe CLI) to try real test-mode checkouts with
+  card 4242 4242 4242 4242; or with no Stripe account at all, `STRIPE_API_BASE=http://stripe-mock:12111`
+  runs against Stripe's offline mock.
+
 ## Not done yet (in order)
-1. **Payments**: Stripe Checkout + customer portal, a webhook that sets `proUntil`/`plan` in Firestore. The
-   "Subscribe" button says "coming soon" until then. Add the staging project at this point.
+1. **Staging project**: now that money moves, try releases there before production.
 2. **Surf alerts**: "tell me when my spot is good or better" (email, then push in the iPhone app). The best
    reason to pay.
 3. **Moderation**: flag/hide reports and cams (admins approve cams in the Firestore console today: set

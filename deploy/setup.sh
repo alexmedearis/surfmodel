@@ -24,7 +24,7 @@ JOBS_SA="surf-jobs@$PROJECT.iam.gserviceaccount.com"
 SCHED_SA="surf-scheduler@$PROJECT.iam.gserviceaccount.com"
 
 echo "== APIs"
-$G services enable run.googleapis.com cloudscheduler.googleapis.com artifactregistry.googleapis.com firestore.googleapis.com
+$G services enable run.googleapis.com cloudscheduler.googleapis.com artifactregistry.googleapis.com firestore.googleapis.com secretmanager.googleapis.com
 
 echo "== image registry ($REGION)"
 $G artifacts repositories describe surf --location="$REGION" >/dev/null 2>&1 ||
@@ -45,5 +45,13 @@ $G projects add-iam-policy-binding "$PROJECT" --condition=None \
 # the credits job reads reports and cams and writes each account's earned Pro
 $G projects add-iam-policy-binding "$PROJECT" --condition=None \
   --member="serviceAccount:$JOBS_SA" --role=roles/datastore.user >/dev/null
+
+echo "== Stripe keys (Secret Manager): billing.py reads them; set the values with"
+echo "   printf %s sk_live_... | gcloud secrets versions add stripe-secret-key --data-file=- --project=$PROJECT"
+echo "   printf %s whsec_...   | gcloud secrets versions add stripe-webhook-secret --data-file=- --project=$PROJECT"
+for S in stripe-secret-key stripe-webhook-secret; do
+  $G secrets describe "$S" >/dev/null 2>&1 || $G secrets create "$S" --replication-policy=automatic
+  $G secrets add-iam-policy-binding "$S" --member="serviceAccount:$JOBS_SA" --role=roles/secretmanager.secretAccessor >/dev/null
+done
 
 echo "done: $ENV_NAME ($PROJECT) is ready for deploy/deploy.sh $ENV_NAME"

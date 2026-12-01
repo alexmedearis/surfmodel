@@ -52,20 +52,36 @@ const Account = (function () {
   }
   A.refresh = async () => { if (A.user) { A.profile = await profileOf(A.user); emit(); } };
 
-  // {tier: dev | anon | trial | pro | free, pro: bool, until: Date, daysLeft}
+  // {tier: dev | anon | paid | trial | pro | free, pro: bool, until: Date, daysLeft, billing}
+  // paid: a Stripe subscription (billing.py sets paidUntil); pro: earned (credits.py sets proUntil)
   A.plan = () => {
     if (!A.enabled) return {tier: "dev", pro: true};
     if (!A.user || !A.profile) return {tier: "anon", pro: false};
     const p = A.profile, now = Date.now();
+    const billing = p.billing || null, paid = p.paidUntil ? p.paidUntil.toMillis() : 0;
+    if (paid > now) return {tier: "paid", pro: true, until: new Date(paid), daysLeft: Math.ceil((paid - now) / DAY), billing,
+                            customer: !!p.stripeCustomer};
     const trialEnd = (p.created ? p.created.toMillis() : now) + TRIAL_DAYS * DAY;
     const earned = p.proUntil ? p.proUntil.toMillis() : 0, until = Math.max(trialEnd, earned);
-    if (until <= now) return {tier: "free", pro: false, trialEnd: new Date(trialEnd)};
+    if (until <= now) return {tier: "free", pro: false, trialEnd: new Date(trialEnd), billing, customer: !!p.stripeCustomer};
     return {tier: earned > trialEnd ? "pro" : "trial", pro: true, until: new Date(until),
-            trialEnd: new Date(trialEnd), daysLeft: Math.ceil((until - now) / DAY)};
+            trialEnd: new Date(trialEnd), daysLeft: Math.ceil((until - now) / DAY), billing, customer: !!p.stripeCustomer};
   };
   A.onChange = fn => { listeners.push(fn); A.ready.then(() => fn(A.plan())); };
   function emit() { const p = A.plan(); listeners.forEach(fn => fn(p)); }
   A.token = async () => A.user ? A.user.getIdToken() : null;
+
+  // ---------- payments (billing.py): Stripe's own pages for paying and managing ----------
+  A.payments = !!SURF.billing;
+  async function billing(path, body = {}) {
+    const r = await fetch(`${SURF.billing}/${path}`, {method: "POST", body: JSON.stringify(body),
+      headers: {"Content-Type": "application/json", Authorization: `Bearer ${await A.token()}`}});
+    const d = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(d.error || `payments are unavailable (${r.status})`);
+    return d;
+  }
+  A.subscribe = async plan => { location.href = (await billing("checkout", {plan})).url; };
+  A.manageBilling = async () => { location.href = (await billing("portal")).url; };
 
   // ---------- signing in ----------
   const nextPage = () => {
@@ -147,7 +163,7 @@ const Account = (function () {
     el.innerHTML = p.tier === "anon"
       ? `<a class="nav-link" href="welcome.html#pricing">Pricing</a>` + link("acct-btn", "Sign in")
       : link("acct-chip " + p.tier, p.tier === "trial" ? `Pro trial · ${p.daysLeft} day${p.daysLeft === 1 ? "" : "s"}`
-          : p.tier === "pro" ? `Pro · ${p.daysLeft} day${p.daysLeft === 1 ? "" : "s"}` : "Free plan", "account.html");
+          : p.tier === "pro" ? `Pro · ${p.daysLeft} day${p.daysLeft === 1 ? "" : "s"}` : p.tier === "paid" ? "Pro" : "Free plan", "account.html");
   }
   A.onChange(chip);
   return A;

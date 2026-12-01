@@ -8,7 +8,7 @@ ENV     ?= prod
 JOB     ?= all
 CHECKDIR ?= $(CURDIR)/out/snapshot-check
 
-.PHONY: emulators emulator-job cloud-setup deploy cloud-job help install publish hourly forecast nightly serve dev pages check snapshot \
+.PHONY: emulators billing emulator-job cloud-setup deploy cloud-job help install publish hourly forecast nightly serve dev pages check snapshot \
         docker-build docker-hourly docker-forecast docker-nightly docker-all
 
 help:                ## list the tasks
@@ -45,6 +45,9 @@ emulators:           ## the whole system locally (Firebase emulators in Docker):
 	$(PY) deploy/build_web.py emulator
 	mkdir -p .emulator-data build
 	docker compose up --build emulators
+billing:             ## payments locally (while `make emulators` runs): STRIPE_SECRET_KEY=sk_test_... make billing
+	docker compose up --build billing
+
 emulator-job:        ## run a job into the emulators (while `make emulators` runs): make emulator-job JOB=all
 	docker compose run --rm --build jobs $(JOB)
 

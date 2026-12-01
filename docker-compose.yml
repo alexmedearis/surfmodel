@@ -16,6 +16,29 @@ services:
     ports: ["4000:4000", "4400:4400", "4500:4500", "5050:5050", "8080:8080", "9099:9099", "9199:9199", "9150:9150"]
     stop_grace_period: 30s       # time to save the emulated data on the way down
 
+  # payments (billing.py) against Stripe test mode, or offline against stripe-mock:
+  #   STRIPE_SECRET_KEY=sk_test_... STRIPE_WEBHOOK_SECRET=whsec_... docker compose up billing
+  #   stripe listen --forward-to localhost:8090/api/webhook      (Stripe CLI: forwards test events here)
+  billing:
+    build: .
+    profiles: ["billing"]
+    entrypoint: ["python", "billing.py"]
+    depends_on: [emulators]
+    ports: ["8090:8090"]
+    environment:
+      STRIPE_SECRET_KEY: ${STRIPE_SECRET_KEY:-sk_test_mock}
+      STRIPE_WEBHOOK_SECRET: ${STRIPE_WEBHOOK_SECRET:-whsec_local}
+      STRIPE_API_BASE: ${STRIPE_API_BASE:-}
+      SITE_URL: http://localhost:5050
+      ALLOW_ORIGINS: http://localhost:5050
+      GOOGLE_CLOUD_PROJECT: demo-surf
+      FIRESTORE_EMULATOR_HOST: emulators:8080
+      FIREBASE_AUTH_EMULATOR_HOST: emulators:9099
+
+  stripe-mock:                   # Stripe's offline API double: STRIPE_API_BASE=http://stripe-mock:12111
+    image: stripe/stripe-mock:v0.197.0
+    profiles: ["billing"]
+
   jobs:
     build: .
     profiles: ["jobs"]           # only runs when asked: docker compose run --rm jobs <job>

@@ -32,6 +32,8 @@ def build(name):
                # accounts (js/account.js): the Firebase web app settings, and on a laptop the emulators
                firebase=dict(apiKey=env["API_KEY"], authDomain=f"{env['PROJECT']}.firebaseapp.com",
                              projectId=env["PROJECT"], storageBucket=env["BUCKET"]))
+    # payments (billing.py): the site's own /api (a Hosting rewrite to Cloud Run), or a local server
+    cfg["billing"] = env.get("BILLING_URL", "/api")
     if env.get("EMULATORS"):
         cfg["firebase"]["emulators"] = dict(auth="http://localhost:9099", firestore=["localhost", 8080])
     with open(os.path.join(out, "config.js"), "w") as fh:

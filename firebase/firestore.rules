@@ -1,7 +1,7 @@
 rules_version = '2';
 // Accounts, surf reports and cams (docs/business.md).
-//   users/{uid}    created (server time, starts the 14-day trial), name; proUntil is written only by the
-//                  server (the credits job: earned Pro from reports and cams, later payments)
+//   users/{uid}    created (server time, starts the 14-day trial), name; written only by the server:
+//                  proUntil (credits.py: earned Pro), paidUntil, billing, stripeCustomer (billing.py: Stripe)
 //   reports/{id}   what a surfer saw at a spot: public, so everyone sees them
 //   cams/{id}      a cam someone added: public once an admin sets status to "live"
 service cloud.firestore {

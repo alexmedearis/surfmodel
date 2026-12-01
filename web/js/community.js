@@ -32,7 +32,7 @@
     }
     const cta = p.tier === "anon"
       ? `<a class="cta" href="${Account.signInPage()}">Start your ${Account.TRIAL_DAYS}-day free trial</a><span class="cta-note">No card needed.</span>`
-      : `<button class="cta" data-report-open>Report a session: +${Account.REPORT_DAYS} days of Pro</button><a class="cta ghost" href="account.html">Other ways to get Pro</a>`;
+      : `<button class="cta" data-report-open>Report a session: +${Account.REPORT_DAYS} days of Pro</button><a class="cta ghost" href="account.html#subscribe">Subscribe, or other ways to get Pro</a>`;
     box.innerHTML = `<div class="pt-head"><h2>Next 7 days</h2><span class="pro-badge">Pro</span></div>
       <div class="pt-days"></div>
       <p class="pt-pitch">${p.tier === "free" ? "Your trial has ended. " : ""}<b>Pro shows the hours:</b> surf height, wind, tide and the rating for every hour of the week,

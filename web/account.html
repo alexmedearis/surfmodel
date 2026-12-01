@@ -24,7 +24,8 @@
 (function () {
   const app = document.getElementById("app"), status = document.getElementById("status");
   const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c]));
-  const fmtDate = d => d.toLocaleDateString("en-US", {weekday: "short", month: "short", day: "numeric"});
+  const fmtDate = d => d.toLocaleDateString("en-US", {weekday: "short", month: "short", day: "numeric",
+    ...(d.getFullYear() !== new Date().getFullYear() ? {year: "numeric"} : {})});
   const SIZE = {"flat": "Flat", "ankle-knee": "Ankle–knee", "knee-waist": "Knee–waist", "waist-chest": "Waist–chest", "chest-head": "Chest–head",
                 "head-overhead": "Head high+", "well-overhead": "Well overhead", "double-overhead": "Double+"};
   let spots = {};
@@ -68,24 +69,55 @@
     };
   }
 
+  // ---------- the subscription (billing.py, Stripe) ----------
+  const params = new URLSearchParams(location.search);
+  const checkout = params.get("checkout");                     // back from Stripe Checkout: done | cancel
+  function subscribeCard(p) {
+    const b = p.billing || {};
+    if (p.tier === "paid") {
+      const when = b.periodEnd?.toMillis ? fmtDate(new Date(b.periodEnd.toMillis())) : fmtDate(p.until);
+      const line = b.cancelAtPeriodEnd ? `Your subscription is canceled and ends ${when}. You can turn it back on any time before then.`
+        : b.status === "trialing" ? `Your first ${b.interval === "year" ? "yearly" : "monthly"} payment is on ${when}.`
+        : b.status === "past_due" ? `Your last payment didn't go through. Update your card to keep Pro.`
+        : `Renews ${when}, ${b.interval === "year" ? "$40 a year" : "$5 a month"}.`;
+      return `<div class="card" id="subscribe"><h2>Your subscription</h2><p class="sub">${line}</p>
+        <div class="cta-row"><button class="cta ghost" data-manage>Manage subscription</button><span class="form-msg" role="status"></span></div>
+        <p class="note">Change your card, switch to yearly, see invoices or cancel, on Stripe's secure page.</p></div>`;
+    }
+    if (!Account.payments) return `<div class="card" id="subscribe"><h2>Subscribe</h2><p class="sub">Payments open soon ($5 a month or $40 a year). Until then, your trial and earned days are all you need.</p></div>`;
+    const trialNote = p.tier === "trial" && p.daysLeft > 2 ? `<p class="sub">Subscribe now and you won't be charged until your trial ends on ${fmtDate(p.trialEnd)}.</p>` : "";
+    return `<div class="card" id="subscribe"><h2>Subscribe to Pro</h2>
+      <p class="sub">Keep Pro without counting days. Cancel any time; you keep Pro to the end of what you've paid for.</p>${trialNote}
+      <div class="plans-mini">
+        <button class="pm" data-plan="monthly"><b>$5</b><span>a month</span></button>
+        <button class="pm best" data-plan="yearly"><b>$40</b><span>a year · save 33%</span></button>
+      </div>
+      <div class="cta-row">${p.customer ? `<button class="cta ghost" data-manage>Billing history</button>` : ""}<span class="form-msg" role="status"></span></div>
+      <p class="note">Payment is handled by Stripe. Your card details never touch our servers.</p></div>`;
+  }
+
   async function signedIn(p) {
     const u = Account.user, prof = Account.profile || {};
-    const head = p.tier === "trial" ? `Pro trial · ${p.daysLeft} day${p.daysLeft === 1 ? "" : "s"} left`
+    const head = p.tier === "paid" ? "Pro" : p.tier === "trial" ? `Pro trial · ${p.daysLeft} day${p.daysLeft === 1 ? "" : "s"} left`
       : p.tier === "pro" ? `Pro · ${p.daysLeft} day${p.daysLeft === 1 ? "" : "s"} left` : "Free plan";
-    const detail = p.tier === "trial" ? `Your trial runs until ${fmtDate(p.until)}. Every session you report adds ${Account.REPORT_DAYS} more days.`
+    const detail = p.tier === "paid" ? `Thanks for subscribing. You're helping keep the model running and growing to new coastline.`
+      : p.tier === "trial" ? `Your trial runs until ${fmtDate(p.until)}. Every session you report adds ${Account.REPORT_DAYS} more days.`
       : p.tier === "pro" ? `Pro until ${fmtDate(p.until)}, earned from your reports and cams. Keep reporting to keep it going.`
-      : `Your trial ended ${fmtDate(p.trialEnd)}. Report a session to get ${Account.REPORT_DAYS} days of Pro, or add a cam for Pro while it's live.`;
-    const pct = p.pro ? Math.min(100, p.daysLeft / 30 * 100) : 0;
-    show(`<div class="card">
+      : `Your trial ended ${fmtDate(p.trialEnd)}. Subscribe, report a session to get ${Account.REPORT_DAYS} days of Pro, or add a cam for Pro while it's live.`;
+    const pct = p.tier === "paid" ? 100 : p.pro ? Math.min(100, p.daysLeft / 30 * 100) : 0;
+    const banner = checkout === "done" ? (p.tier === "paid" ? `<p class="thanks">You're subscribed. Welcome to Pro!</p>`
+        : `<p class="thanks">Payment received. Turning on Pro… <span class="sub">(this takes a few seconds)</span></p>`)
+      : checkout === "cancel" ? `<p class="empty">Checkout canceled. Nothing was charged.</p>` : "";
+    show(`${banner}<div class="card">
       <div class="plan-status"><div><div class="sub">Your plan</div><div class="big">${head}</div></div>${p.pro ? `<span class="pro-badge">Pro</span>` : ""}</div>
       <div class="meter" aria-hidden="true"><i style="width:${pct}%"></i></div>
       <p class="sub">${detail}</p>
-      <div class="ways">
+      ${p.tier === "paid" ? "" : `<div class="ways">
         <div class="way"><span class="gain">+${Account.REPORT_DAYS} days</span><div><b>Report a session</b><span>On any spot's page, under “From the lineup”. One credit a day, stacking up to 30 days ahead.</span></div></div>
         <div class="way"><span class="gain">Pro</span><div><b>Add a cam</b><span>Host one, or share one you know about. Pro for as long as it's live.</span></div></div>
-        <div class="way"><span class="gain">$5/mo</span><div><b>Subscribe</b><span>Payments open soon ($5 a month or $40 a year). Until then, your trial and earned days are all you need.</span></div></div>
-      </div>
+      </div>`}
     </div>
+    ${subscribeCard(p)}
     <div class="card"><h2>Your reports</h2><ul class="mine" id="my-reports"><li class="sub">Loading…</li></ul></div>
     <div class="card"><h2>Your cams</h2><ul class="mine" id="my-cams"><li class="sub">Loading…</li></ul></div>
     <div class="card"><h2>Profile</h2>
@@ -116,6 +148,15 @@
         : `<li class="sub">None yet. Add one from a spot's page, under “From the lineup”.</li>`;
     }).catch(e => document.getElementById("my-cams").innerHTML = `<li class="sub">Couldn't load: ${esc(e.message)}</li>`);
     app.onclick = async e => {
+      const pay = e.target.closest("[data-plan],[data-manage]");
+      if (pay) {
+        const msg = document.querySelector("#subscribe .form-msg");
+        document.querySelectorAll("#subscribe button").forEach(x => x.disabled = true);
+        if (msg) msg.textContent = "Opening Stripe…";
+        try { pay.dataset.plan ? await Account.subscribe(pay.dataset.plan) : await Account.manageBilling(); }
+        catch (err) { if (msg) msg.textContent = err.message; document.querySelectorAll("#subscribe button").forEach(x => x.disabled = false); }
+        return;
+      }
       const b = e.target.closest("[data-del]");
       if (b && confirm("Delete this report?")) { await Account.deleteReport(b.dataset.del); b.closest("li").remove(); }
     };
@@ -131,7 +172,13 @@
     if (p.tier === "anon") return signIn();
     if (goNext()) return;
     signedIn(p);
+    // back from Checkout: the webhook usually lands within seconds; look again until Pro shows up
+    if (checkout === "done" && p.tier !== "paid" && !waiting) {
+      waiting = true;
+      for (let i = 0; i < 15 && Account.plan().tier !== "paid"; i++) { await new Promise(r => setTimeout(r, 2000)); await Account.refresh(); }
+    }
   });
+  let waiting = false;
 })();
 </script>
 </body>
