@@ -20,15 +20,7 @@
       box = document.createElement("div"); box.id = "pro-teaser"; box.className = "card pro-teaser";
       fc.before(box);
     }
-    if (p.tier === "anon" && Account.launchOpen()) {
-      box.innerHTML = `<h2>See the forecast for ${esc(DATA.spot)}</h2>
-        <p>Create a free account for full access through January 15. No card required.</p>
-        <div class="cta-row"><a class="cta" href="${Account.signInPage()}">Sign up free</a></div>`;
-      return;
-    }
-    const cta = p.tier === "anon"
-      ? `<a class="cta" href="${Account.signInPage()}">Join or contribute</a><span class="cta-note">$2/month.</span>`
-      : `<button class="cta" data-report-open>Report a session: +${Account.REPORT_DAYS} days of Pro</button><a class="cta ghost" href="account.html#subscribe">Subscribe, or other ways to get Pro</a>`;
+    const cta = `<button class="cta" data-report-open>Report a session: +${Account.REPORT_DAYS} days of Pro</button><a class="cta ghost" href="account.html#subscribe">Subscribe, or other ways to get Pro</a>`;
     box.innerHTML = `<h2>Unlock the forecast</h2><p>Subscribe or earn the same access by sharing conditions at this break.</p><div class="cta-row">${cta}</div>`;
   }
 

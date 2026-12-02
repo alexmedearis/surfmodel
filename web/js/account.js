@@ -186,7 +186,8 @@ const Account = (function () {
       notice.innerHTML = `<span>Free forecast access through January 15.</span> <a href="${A.signInPage()}">Sign up free <span aria-hidden="true">→</span></a>`;
       document.querySelector("nav.site")?.before(notice);
     }
-    if (dialog) return;
+    // Forecast pages already show an inline signup screen.
+    if (dialog || location.pathname.startsWith("/spots/")) return;
 
     // First visit starts the clock. Record each display before opening the dialog.
     const key = "surf.launch-reminder-at";

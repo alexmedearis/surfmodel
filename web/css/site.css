@@ -184,33 +184,86 @@
   .r-who{margin-left:0;width:100%}
 }
 
-.landing .lp-hero { padding:clamp(18px,3vw,32px); gap:20px; border-radius:20px; }
-.landing .lp-hero h1 { font-size:clamp(32px,4.5vw,48px); margin:6px 0; }
-.landing .lp-hero .hero-cta { margin-top:14px; }
-.swell-sketch { max-height:205px; }
-#swell-motion { position:absolute; bottom:8px; right:14px; background:transparent; color:white; border:0; font:inherit; font-size:12px; cursor:pointer; }
+.landing .lp-hero {
+  grid-template-columns:minmax(0,1fr) minmax(0,1fr);
+  gap:clamp(18px,3.5vw,48px);
+  padding:clamp(24px,4vw,44px);
+  border-radius:20px;
+  background:#092d3e;
+}
+.landing .lp-hero .kicker {
+  color:#b5dbdf;
+  text-transform:none;
+  letter-spacing:0;
+  font-size:14px;
+  opacity:1;
+}
+.landing .lp-hero h1 {
+  font-size:clamp(36px,5.3vw,60px);
+  margin:8px 0 12px;
+}
+.landing .lp-hero p { max-width:37ch; }
+.landing .lp-hero .hero-cta { margin-top:18px; }
+.landing .lp-hero .cta.light { background:#b0ffe7; }
+.landing .lp-hero .cta.light[hidden] { display:none; }
+.landing #launch-note { margin-top:10px; font-size:13px; }
+.hero-map { margin:0; border:1px solid #5a8591; border-radius:12px; overflow:hidden; background:#0d3748; }
+.hero-map .swell-sketch { border-radius:0; }
+.hero-map .sketch-label { stroke:#104253; font-size:15px; }
+.hero-map figcaption {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  flex-wrap:wrap;
+  gap:4px 12px;
+  padding:5px 12px;
+  color:#cde4e8;
+  font-size:12px;
+}
+#swell-motion { background:none; border:0; padding:5px 0; color:white; font:inherit; cursor:pointer; text-decoration:underline; text-underline-offset:3px; }
 .paused .swell-pulses { animation-play-state:paused; }
-.member-offer { display:grid; grid-template-columns:1fr .8fr 1.2fr; gap:24px; align-items:start; }
+.landing :is(a,button,summary):focus-visible { outline:3px solid #e0ac55; outline-offset:3px; }
+.member-offer { display:grid; grid-template-columns:1fr auto 1fr; gap:24px; align-items:center; border-block:1px solid var(--line); padding:22px 0; }
 .plan-status .big { white-space:normal; }
 .member-offer[hidden] { display:none; }
-.member-offer .cta { margin-top:12px; }
-.member-offer p { margin:5px 0 10px; }
-@media (max-width:760px) { .member-offer { grid-template-columns:1fr; gap:14px; } .swell-sketch { max-height:150px; } }
-@media (prefers-reduced-motion:reduce) { #swell-motion { display:none; } }
+.member-offer h2 { font-size:25px; line-height:1.13; }
+.member-offer p { color:var(--muted); margin:5px 0 8px; }
 
-.landing .coast-picker, .landing .forecast-features { margin-top:38px; }
-.landing .coast-picker h2, .landing .forecast-features h2 { text-align:left; margin-bottom:16px; }
-.coast-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px; }
-.coast-grid a { display:grid; grid-template-columns:clamp(72px,9vw,112px) minmax(0,1fr) auto; align-items:center; gap:14px; padding:12px; border:1px solid var(--line); border-radius:16px; background:var(--card); color:var(--text); text-decoration:none; }
-.coast-grid img { display:block; width:100%; aspect-ratio:1; border-radius:10px; background:#b7dfdc; }
-.coast-grid small { color:var(--muted); }
-.coast-grid a:focus-visible { outline:3px solid var(--r4); outline-offset:2px; }
+.landing .lp-sec { margin-top:36px; }
+.landing .lp-sec>h2 { text-align:left; margin-bottom:14px; font-size:clamp(26px,3.6vw,34px); }
+.coast-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px; }
+.coast-grid a {
+  display:grid;
+  grid-template-columns:clamp(70px,11vw,116px) minmax(0,1fr) auto;
+  align-items:center;
+  gap:14px;
+  padding:10px 14px 10px 10px;
+  border:1px solid var(--line);
+  border-radius:12px;
+  background:var(--card);
+  color:var(--text);
+  text-decoration:none;
+}
+.coast-grid img { display:block; width:100%; aspect-ratio:1.24; object-fit:cover; border-radius:6px; background:#b7dfdc; }
 .coast-grid strong, .coast-grid small { display:block; }
-.coast-grid strong { font:600 clamp(18px,2.3vw,25px)/1.2 var(--display); }
-.coast-grid small { margin-top:5px; }
-.coast-grid a:hover strong, .coast-grid a:focus-visible strong { text-decoration:underline; }
-.member-offer { background:var(--card); border:1px solid var(--line); padding:24px; border-radius:20px; }
-@media(max-width:640px) { .coast-grid { grid-template-columns:1fr; }  }
+.coast-grid strong { font:600 clamp(17px,2.3vw,22px)/1.2 var(--display); }
+.coast-grid small { margin-top:5px; color:var(--muted); }
+.coast-grid a:hover strong, .coast-grid a:focus-visible strong { text-decoration:underline; text-underline-offset:3px; }
+.landing .feats { grid-template-columns:repeat(3,minmax(0,1fr)); gap:18px; }
+.landing .feat { background:none; border-width:1px 0 0; border-radius:0; padding:14px 2px 0; box-shadow:none; }
+.landing .feat svg { width:34px; height:34px; margin-bottom:8px; }
+.landing-questions .faq { max-width:none; }
+@media (max-width:760px) {
+  .landing .lp-hero { grid-template-columns:1fr; }
+  .member-offer { grid-template-columns:1fr; gap:12px; }
+}
+@media (max-width:640px) {
+  .landing .site .brand { font-size:16px; gap:6px; }
+  .coast-grid, .landing .feats { grid-template-columns:1fr; }
+  .landing .feat { display:grid; grid-template-columns:34px 1fr; column-gap:12px; }
+  .landing .feat svg { grid-row:span 2; margin:0; }
+}
+@media (prefers-reduced-motion:reduce) { #swell-motion { display:none; } }
 
 .launch-reminder {
   width:min(440px, calc(100% - 32px));
@@ -228,3 +281,22 @@
   font-size:13px;
 }
 .launch-banner a { display:inline-block; color:inherit; font-weight:700; margin-left:6px; text-underline-offset:3px; }
+
+.spot-signup-panel {
+  margin:clamp(18px,5vw,52px) auto 0;
+  padding:clamp(24px,6vw,53px);
+  background:#092d3e;
+  color:#fff;
+  border-radius:20px;
+}
+.spot-signup-panel h1 {
+  font:600 clamp(34px,6vw,54px)/1.04 var(--display);
+  letter-spacing:-.03em;
+  margin:8px 0 12px;
+}
+.spot-signup-panel p { max-width:46ch; margin:0; color:#cde4e8; }
+.spot-signup-panel .spot-signup-name { color:#b0ffe7; font-weight:600; }
+.spot-signup-panel .hero-cta { margin-top:22px; }
+.spot-signup-panel .cta.light { background:#b0ffe7; }
+.spot-signup-panel .spot-signup-note { margin-top:12px; font-size:13px; }
+.spot-signup-panel a:focus-visible { outline:3px solid #e0ac55; outline-offset:3px; }

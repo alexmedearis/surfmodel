@@ -16,7 +16,7 @@ service firebase.storage {
       allow read: if (request.auth != null && (launchOpen() || isPro()));
     }
     match /v1/spots/{file} {                     // index.json, conditions.json
-      allow read: if file == 'index.json' || (request.auth != null && (launchOpen() || isPro()));
+      allow read: if file in ['index.json', 'conditions.json'];
     }
     match /v1/{dir}/{rest=**} {                  // overview.json, overview/ images
       allow read: if dir != 'spots';

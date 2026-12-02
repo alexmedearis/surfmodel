@@ -97,12 +97,26 @@ async function bootSpot(scripts) {
   let data;
   if (typeof Account !== "undefined") await Account.ready;   // signed in first, for the Pro files
   try {
-    if (Account.plan().pro) {
+    const plan = Account.plan();
+    if (plan.pro) {
       data = await loadSpot(slug);
     } else {
       const index = await getJSON(dataURL("spots/index.json"));
       const spot = index.spots.find(s => s.slug === slug);
       if (!spot) return fail("Spot not found.");
+      if (plan.tier === "anon") {
+        document.title = spot.name + " forecast · KelpCowboy";
+        document.getElementById("spot-signup-name").textContent = spot.name;
+        const link = document.getElementById("spot-signup-link");
+        link.href = Account.signInPage();
+        if (Account.launchOpen()) {
+          link.textContent = "Sign up free to see the forecast";
+          document.getElementById("spot-signup-note").hidden = false;
+        }
+        status.hidden = true;
+        document.getElementById("spot-signup").hidden = false;
+        return;
+      }
       data = {spot: spot.name, slug, locked: true};
       const heading = document.createElement("h1");
       heading.textContent = spot.name;

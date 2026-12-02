@@ -16,34 +16,50 @@
 <main>
 <header class="lp-hero" id="hero">
   <div class="hero-copy">
-  <div class="kicker">California surf forecasts</div>
-  <h1>One swell. Different breaks.</h1>
-  <p>See which beaches catch the swell and where it fades.</p>
-  <div class="hero-cta"><a class="cta light big" href="/spots">Explore the breaks →</a><span id="launch-note" hidden>Free through January 15. No card required.</span></div>
+    <div class="kicker">California surf forecasts</div>
+    <h1>One swell.<br>Different breaks.</h1>
+    <p>Follow the same swell to two beaches. See where it arrives with power and where it fades.</p>
+    <div class="hero-cta">
+      <a class="cta light big" id="launch-signup" href="/account.html" hidden>Sign up free</a>
+      <a class="cta-link" href="/spots">Browse the breaks</a>
+    </div>
+    <p id="launch-note" hidden>Full forecasts through January 15. No card required.</p>
   </div>
+  <figure class="hero-map">
   <svg class="swell-sketch" viewBox="0 0 400 270" role="img" aria-labelledby="swell-title swell-desc">
     <title id="swell-title">One swell reaching two beaches</title>
-    <desc id="swell-desc">Bright tracks reach the exposed beach directly. A narrower track bends around a headland into the sheltered cove. Illustrative coastline.</desc>
+    <desc id="swell-desc">The offshore swell reaches the exposed beach directly. A narrower track bends around a headland into the sheltered cove. Illustrative coastline.</desc>
     <defs>
-      <linearGradient id="sea"><stop stop-color="#084d69"/><stop offset="1" stop-color="#218889"/></linearGradient>
+      <pattern id="sea-grid" width="25" height="25" patternUnits="userSpaceOnUse">
+        <path d="M25 0H0V25" fill="none" stroke="#98d5d2" stroke-opacity=".14"/>
+      </pattern>
       <path id="shore" d="M315 -12 C307 17 332 42 316 75 S290 110 263 120 Q229 131 211 149 Q199 164 226 170 Q251 171 277 165 Q322 155 326 177 Q326 195 302 212 Q280 229 295 251 L315 285 H415 V-12Z"/>
-      <path id="open-track" d="M-8 52 C99 38 202 41 317 75"/>
-      <path id="cove-track" d="M-8 110 C80 108 146 149 199 175 S280 215 324 184"/>
+      <path id="open-track" d="M-8 68 C101 50 215 30 317 75"/>
+      <path id="cove-track" d="M-8 105 C92 96 137 140 191 176 S278 208 324 184"/>
     </defs>
-    <rect width="400" height="270" rx="18" fill="url(#sea)"/>
-    <g fill="none" stroke="#a6e2ce" opacity=".2">
+    <rect width="400" height="270" fill="#104253"/>
+    <rect width="400" height="270" fill="url(#sea-grid)"/>
+    <g fill="none" stroke="#7db4bb" opacity=".34">
       <use href="#shore" transform="translate(-24 0)"/><use href="#shore" transform="translate(-51 0)"/><use href="#shore" transform="translate(-83 0)"/>
     </g>
-    <use href="#shore" fill="#d9d8af" stroke="#fff2ca" stroke-width="3"/>
-    <g fill="none" stroke="#acf6e9" stroke-linecap="round">
-      <use href="#open-track" stroke-width="12" opacity=".16"/><use href="#cove-track" stroke-width="5" opacity=".22"/>
-      <use class="swell-pulses" href="#open-track" stroke-width="5"/>
-      <use class="swell-pulses" href="#cove-track" stroke-width="2"/>
+    <use href="#shore" fill="#c5ccb2" stroke="#eaf1d5" stroke-width="1.5"/>
+    <g fill="none" stroke-linecap="round">
+      <use href="#open-track" stroke="#85efd9" stroke-width="16" opacity=".14"/>
+      <use href="#open-track" stroke="#85efd9" stroke-width="3" opacity=".65"/>
+      <use class="swell-pulses" href="#open-track" stroke="#b0ffe7" stroke-width="5"/>
+      <use href="#cove-track" stroke="#f7d89b" stroke-width="2" opacity=".60"/>
+      <use class="swell-pulses" href="#cove-track" stroke="#ffde9b" stroke-width="3"/>
     </g>
-    <g fill="#fff3c3" stroke="#064654" stroke-width="3"><circle cx="317" cy="75" r="5"/><circle cx="324" cy="184" r="5"/></g>
-    <g class="sketch-label"><text x="302" y="60" text-anchor="end">Exposed beach</text><text x="306" y="234" text-anchor="end">Sheltered cove</text></g>
+    <circle cx="317" cy="75" r="5" fill="#b0ffe7" stroke="#123746" stroke-width="2"/>
+    <circle cx="324" cy="184" r="5" fill="#ffde9b" stroke="#123746" stroke-width="2"/>
+    <g class="sketch-label">
+      <text x="16" y="36">Incoming swell</text>
+      <text x="305" y="30" text-anchor="end">Exposed beach</text>
+      <text x="289" y="229" text-anchor="end">Sheltered cove</text>
+    </g>
   </svg>
-  <button type="button" id="swell-motion">Pause motion</button>
+  <figcaption><span>Illustration of swell paths</span><button type="button" id="swell-motion">Pause animation</button></figcaption>
+  </figure>
 </header>
 <section class="lp-sec coast-picker">
   <h2>Explore your coast</h2>
@@ -74,7 +90,7 @@
   <div><strong>Earn access</strong><p>Report conditions to earn three days per reporting day, up to 30 days ahead. An approved live cam also earns access.</p><a href="/spots">Choose a break to contribute →</a></div>
 </section>
 
-<section class="lp-sec">
+<section class="lp-sec landing-questions">
   <h2>Questions</h2>
   <div class="faq">
     <details><summary>Where does it cover?</summary><p>The San Francisco Bay Area and Santa Cruz / Monterey Bay today, 31 spots from Bolinas to Carmel. The rest of California is next, region by region.</p></details>
@@ -93,6 +109,7 @@
 <script>
   if (Account.launchOpen()) {
     document.getElementById("launch-note").hidden = false;
+    Account.onChange(p => document.getElementById("launch-signup").hidden = p.tier !== "anon");
     document.getElementById("pricing").remove();
     const offer = document.getElementById("free-launch");
     offer.id = "pricing";
@@ -101,7 +118,7 @@
   const motion = document.getElementById("swell-motion");
   motion.onclick = () => {
     const paused = document.getElementById("hero").classList.toggle("paused");
-    motion.textContent = paused ? "Play motion" : "Pause motion";
+    motion.textContent = paused ? "Play animation" : "Pause animation";
   };
 </script>
 </body>
