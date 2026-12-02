@@ -2,8 +2,7 @@
 
   python jobs.py credits          (every 15 minutes in the cloud)
 
-- Each day (California time) you report a session earns REPORT_DAYS of Pro, stacked after your trial and
-  any earlier credit, but never more than CAP_DAYS ahead of that report.
+- Each day (California time) you report a session earns REPORT_DAYS of Pro, stacked after any earlier credit, but never more than CAP_DAYS ahead of that report.
 - An approved ("live") cam you added keeps Pro CAM_DAYS ahead of now, so it lapses soon after it's taken down.
 
 It recomputes from all the reports each run (idempotent: deleting a report takes its credit back), and only
@@ -17,12 +16,12 @@ from collections import defaultdict
 from datetime import datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
 
-TRIAL_DAYS, REPORT_DAYS, CAP_DAYS, CAM_DAYS = 14, 3, 30, 2
+REPORT_DAYS, CAP_DAYS, CAM_DAYS = 3, 30, 2
 LOCAL = ZoneInfo("America/Los_Angeles")
 
 def earned_until(created, report_times, has_cam, now):
     """The end of earned Pro (or None) for an account created at `created` with reports at `report_times`."""
-    until = created + timedelta(days=TRIAL_DAYS)
+    until = created
     earned = False
     seen = set()
     for t in sorted(report_times):

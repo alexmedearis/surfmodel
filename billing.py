@@ -1,6 +1,6 @@
 """Payments: Pro subscriptions through Stripe (docs/business.md). A small HTTP service:
 
-  POST /api/checkout   {"plan": "monthly"|"yearly"}  signed-in user -> {"url": Stripe Checkout page}
+  POST /api/checkout   {"plan": "monthly"}  signed-in user -> {"url": Stripe Checkout page}
   POST /api/portal     {}                            subscriber -> {"url": Stripe's page to change card / cancel}
   POST /api/webhook    from Stripe                   keeps users/{uid}.paidUntil in step with the subscription
 
@@ -14,15 +14,15 @@ Settings (environment): STRIPE_SECRET_KEY, STRIPE_WEBHOOK_SECRET, SITE_URL (wher
 ALLOW_ORIGINS (other sites allowed to call it, comma separated: the emulator site), GOOGLE_CLOUD_PROJECT.
 STRIPE_API_BASE points it at stripe-mock for offline tests. With FIREBASE_AUTH_EMULATOR_HOST set it trusts
 the Auth emulator's unsigned tokens (local only: that variable is never set in the cloud).
-The prices are found by lookup key (pro_monthly, pro_yearly): python billing_setup.py creates them.
+The prices are found by lookup key (kelpcowboy_monthly_200): python billing_setup.py creates them.
 """
 import base64, json, os, sys, time
 from datetime import datetime, timedelta, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import stripe
 
-PRICES = {"monthly": "pro_monthly", "yearly": "pro_yearly"}
-TRIAL_DAYS = 14
+PRICES = {"monthly": "kelpcowboy_monthly_200"}
+LAUNCH_END = datetime(2027, 1, 16, 8, tzinfo=timezone.utc)
 GRACE = timedelta(days=2)                 # a failed renewal gets retried for a few days: keep Pro meanwhile
 ACTIVE = ("active", "trialing", "past_due")
 PROJECT = os.environ.get("GOOGLE_CLOUD_PROJECT", "")
@@ -83,20 +83,20 @@ def site(origin):
 
 # ---------- the three endpoints ----------
 def checkout(uid, email, body, origin):
+    # Midnight Pacific on January 16. Keep in sync with web/js/account.js and firebase/storage.rules.
+    now = datetime.now(timezone.utc)
+    if LAUNCH_END - timedelta(hours=49) <= now < LAUNCH_END:
+        raise Fail(409, "New subscriptions reopen January 16. Until then, access is free.")
     ref = db().document(f"users/{uid}")
     user = (ref.get().to_dict() or {})
-    now = datetime.now(timezone.utc)
     if user.get("paidUntil") and user["paidUntil"] > now and (user.get("billing") or {}).get("status") in ACTIVE:
         raise Fail(409, "you already have a subscription: manage it from your account page")
     base = site(origin)
     sub = {"metadata": {"uid": uid}}
-    # still in the free trial: start the subscription now, but charge from when the trial would have ended
-    if user.get("created"):
-        trial_end = user["created"] + timedelta(days=TRIAL_DAYS)
-        if trial_end > now + timedelta(hours=49):          # Stripe needs a trial end at least 48 h ahead
-            sub["trial_end"] = int(trial_end.timestamp())
-    params = dict(mode="subscription", line_items=[{"price": price_id(body.get("plan")), "quantity": 1}],
-                  client_reference_id=uid, metadata={"uid": uid}, subscription_data=sub, allow_promotion_codes=True,
+    if now < LAUNCH_END:
+        sub["trial_end"] = int(LAUNCH_END.timestamp())
+    params = dict(mode="subscription", payment_method_collection="always", payment_method_types=["card"], line_items=[{"price": price_id(body.get("plan")), "quantity": 1}],
+                  client_reference_id=uid, metadata={"uid": uid}, subscription_data=sub,
                   success_url=f"{base}/account.html?checkout=done", cancel_url=f"{base}/account.html?checkout=cancel")
     if user.get("stripeCustomer"):
         params["customer"] = user["stripeCustomer"]

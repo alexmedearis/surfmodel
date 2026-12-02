@@ -62,7 +62,7 @@ const pageFields = d => {                     // drop the file labels, keep the 
 
 async function loadSpot(slug) {
   let [m, n, f, lu, wx] = await Promise.all([
-    getJSON(spotFile(slug, "map.json")), getJSON(spotFile(slug, "now.json")),
+    getJSON(spotFile(slug, "map.json"), false, true), getJSON(spotFile(slug, "now.json"), false, true),
     getJSON(spotFile(slug, "forecast.json"), true, true), getJSON(spotFile(slug, "lineup.json"), true, true),
     getJSON(spotFile(slug, "weather.json"), true, true).catch(() => null)]);
   const locked = [f, lu, wx].includes(LOCKED);            // a Pro file this account can't read
@@ -97,7 +97,19 @@ async function bootSpot(scripts) {
   let data;
   if (typeof Account !== "undefined") await Account.ready;   // signed in first, for the Pro files
   try {
-    data = await loadSpot(slug);
+    if (Account.plan().pro) {
+      data = await loadSpot(slug);
+    } else {
+      const index = await getJSON(dataURL("spots/index.json"));
+      const spot = index.spots.find(s => s.slug === slug);
+      if (!spot) return fail("Spot not found.");
+      data = {spot: spot.name, slug, locked: true};
+      const heading = document.createElement("h1");
+      heading.textContent = spot.name;
+      document.title = spot.name + " · KelpCowboy";
+      document.querySelector("main").replaceChildren(heading, document.getElementById("fc"));
+      scripts = ["js/surf.js", "js/community.js"];
+    }
   } catch (e) {
     return fail(e.message === "not found" ? `There's no spot called “${slug}”.` : `Couldn't load this spot: ${e.message}.`);
   }

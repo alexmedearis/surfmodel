@@ -1,22 +1,22 @@
 rules_version = '2';
 // Published model data (written only by the jobs' service account, which bypasses these rules).
-// Everything is public except the Pro files of each spot (forecast, weather, lineup): those need an
-// account whose 14-day trial is running, or whose earned Pro (proUntil) or subscription (paidUntil)
-// hasn't run out; both are set only by the server. See docs/business.md. Reading Firestore from here is a "cross-service" rule: the
-// first deploy asks to grant Storage access to Firestore.
+// Forecasts are free for signed-in users through January 15, 2027 (Pacific time).
 service firebase.storage {
   match /b/{bucket}/o {
+    function launchOpen() {
+      // Midnight on January 16 in California. Keep in sync with web/js/account.js and billing.py.
+      return request.time < timestamp.date(2027, 1, 16) + duration.value(8, 'h');
+    }
     function isPro() {
       let u = firestore.get(/databases/(default)/documents/users/$(request.auth.uid)).data;
-      return u.created + duration.value(14, 'd') > request.time
-          || u.get('proUntil', timestamp.value(0)) > request.time      // earned (credits.py)
+      return u.get('proUntil', timestamp.value(0)) > request.time      // earned (credits.py)
           || u.get('paidUntil', timestamp.value(0)) > request.time;    // subscribed (billing.py)
     }
     match /v1/spots/{slug}/{file} {
-      allow read: if !file.matches('(forecast|weather|lineup)[.].*') || (request.auth != null && isPro());
+      allow read: if (request.auth != null && (launchOpen() || isPro()));
     }
     match /v1/spots/{file} {                     // index.json, conditions.json
-      allow read: if true;
+      allow read: if file == 'index.json' || (request.auth != null && (launchOpen() || isPro()));
     }
     match /v1/{dir}/{rest=**} {                  // overview.json, overview/ images
       allow read: if dir != 'spots';

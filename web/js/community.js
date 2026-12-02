@@ -19,27 +19,17 @@
     if (!box) {
       box = document.createElement("div"); box.id = "pro-teaser"; box.className = "card pro-teaser";
       fc.before(box);
-      // the week at a glance is free (conditions.json): show it, and what Pro adds on top
-      getJSON(dataURL("spots/conditions.json"), true).then(c => {
-        const x = (c?.spots || []).find(s => s.slug === DATA.slug), el = box.querySelector(".pt-days");
-        if (!x || !el) return;
-        const best = dailyBest(x.ratings), wd = t => new Intl.DateTimeFormat("en-US", {timeZone: "America/Los_Angeles", weekday: "short"}).format(new Date(t * 1000));
-        el.innerHTML = dailyPeaks(x.forecast || []).map(d => {
-          const r = best[dayKeyOf(d.t)];
-          return `<div class="pt-day" style="--sz:${rcolor(r)}"><b>${wd(d.t)}</b><span>${d.lo}–${d.hi}<small> ft</small></span><small>${r != null ? esc(ratingWord(r)) : ""}</small></div>`;
-        }).join("");
-      }).catch(() => {});
+    }
+    if (p.tier === "anon" && Account.launchOpen()) {
+      box.innerHTML = `<h2>See the forecast for ${esc(DATA.spot)}</h2>
+        <p>Create a free account for full access through January 15. No card required.</p>
+        <div class="cta-row"><a class="cta" href="${Account.signInPage()}">Sign up free</a></div>`;
+      return;
     }
     const cta = p.tier === "anon"
-      ? `<a class="cta" href="${Account.signInPage()}">Start your ${Account.TRIAL_DAYS}-day free trial</a><span class="cta-note">No card needed.</span>`
+      ? `<a class="cta" href="${Account.signInPage()}">Join or contribute</a><span class="cta-note">$2/month.</span>`
       : `<button class="cta" data-report-open>Report a session: +${Account.REPORT_DAYS} days of Pro</button><a class="cta ghost" href="account.html#subscribe">Subscribe, or other ways to get Pro</a>`;
-    box.innerHTML = `<div class="pt-head"><h2>Next 7 days</h2><span class="pro-badge">Pro</span></div>
-      <div class="pt-days"></div>
-      <p class="pt-pitch">${p.tier === "free" ? "Your trial has ended. " : ""}<b>Pro shows the hours:</b> surf height, wind, tide and the rating for every hour of the week,
-        so you know whether it's the dawn patrol or the evening glass. Plus the lineup view on ${esc(DATA.spot)}'s real coastline and seafloor.</p>
-      <div class="cta-row">${cta}</div>`;
-    const water = document.getElementById("lineup-note");
-    if (water && !document.getElementById("water-pro")) water.insertAdjacentHTML("afterend", `<p class="note" id="water-pro"><span class="pro-badge">Pro</span> shows this on ${esc(DATA.spot)}'s real coastline and seafloor, with where each swell breaks and which way it peels.</p>`);
+    box.innerHTML = `<h2>Unlock the forecast</h2><p>Subscribe or earn the same access by sharing conditions at this break.</p><div class="cta-row">${cta}</div>`;
   }
 
   // ---------- cams and reports ----------
@@ -80,10 +70,10 @@
   function actions(p) {
     const el = document.getElementById("community-actions");
     if (p.tier === "anon") {
-      el.innerHTML = `<a class="cta" href="${Account.signInPage()}">Sign in to report</a><span class="cta-note">Every report earns ${Account.REPORT_DAYS} days of Pro.</span>`;
+      el.innerHTML = `<a class="cta" href="${Account.signInPage()}">Sign in to report</a><span class="cta-note">${Account.launchOpen() ? "Share what you saw in the water." : `Each reporting day earns ${Account.REPORT_DAYS} days of Pro.`}</span>`;
     } else {
       el.innerHTML = `<button class="cta" data-report-open>Report conditions</button><button class="cta ghost" data-cam-open>Add a cam</button>
-        <span class="cta-note">+${Account.REPORT_DAYS} days of Pro per report · Pro while your cam is live</span>`;
+        ${Account.launchOpen() ? "" : `<span class="cta-note">+${Account.REPORT_DAYS} days of Pro per reporting day · Pro while your cam is live</span>`}`;
     }
   }
 
@@ -108,7 +98,7 @@
       msg.textContent = "Posting…";
       try {
         await Account.addReport({spot: DATA.slug, size: d.get("size"), quality: +d.get("quality"), wind: d.get("wind") || "", note: (d.get("note") || "").trim()});
-        f.innerHTML = `<p class="thanks">Thanks! Your report is up, and it helps tune the model for ${esc(DATA.spot)}. Your ${Account.REPORT_DAYS} days of Pro are added within 15 minutes (one credit per day).</p>`;
+        f.innerHTML = `<p class="thanks">Thanks! Your report is up, and it helps tune the model for ${esc(DATA.spot)}.${Account.launchOpen() ? "" : ` Your ${Account.REPORT_DAYS} days of Pro are added within 15 minutes (one credit per day).`}</p>`;
         loadCommunity();
       } catch (err) { msg.textContent = `Couldn't post: ${err.message}`; }
     };

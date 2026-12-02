@@ -1,10 +1,10 @@
-"""One-time Stripe setup for an account (test mode first, then live): the Pro product, its two prices and
+"""One-time Stripe setup for an account (test mode first, then live): the Pro product, its monthly price and
 the customer portal (where subscribers change their card or cancel). Safe to run again: it only creates
 what's missing.
 
   STRIPE_SECRET_KEY=sk_test_... python billing_setup.py
 
-Prices are found by lookup key (pro_monthly, pro_yearly), so billing.py needs no price ids. To change a
+Prices are found by lookup key (kelpcowboy_monthly_200), so billing.py needs no price ids. To change a
 price later, make a new price in the dashboard and move the lookup key to it (existing subscribers keep
 theirs).
 """
@@ -13,7 +13,7 @@ import stripe
 
 PRODUCT = "KelpCowboy Pro"
 OLD_PRODUCT = "Surf model Pro"
-PRICES = {"pro_monthly": (500, "month"), "pro_yearly": (4000, "year")}       # cents
+PRICES = {"kelpcowboy_monthly_200": (200, "month")}  # cents
 
 def main():
     stripe.api_key = os.environ.get("STRIPE_SECRET_KEY") or sys.exit(__doc__)
@@ -39,7 +39,6 @@ def main():
         p = stripe.Price.create(product=product.id, currency="usd", unit_amount=cents, recurring={"interval": interval},
                                 lookup_key=key, nickname=f"Pro {interval}ly")
         print(f"{key}: created {p.id}, ${cents / 100:.0f}/{interval}")
-    prices = stripe.Price.list(lookup_keys=list(PRICES), limit=10).data
     portals = list(stripe.billing_portal.Configuration.list(limit=100).auto_paging_iter())
     for portal in portals:
         if (portal.business_profile or {}).get("headline") == OLD_PRODUCT:
@@ -49,8 +48,7 @@ def main():
             business_profile={"headline": PRODUCT},
             features={"payment_method_update": {"enabled": True}, "invoice_history": {"enabled": True},
                       "subscription_cancel": {"enabled": True, "mode": "at_period_end"},
-                      "subscription_update": {"enabled": True, "default_allowed_updates": ["price"], "proration_behavior": "create_prorations",
-                                              "products": [{"product": product.id, "prices": [p.id for p in prices]}]}})
+                      "subscription_update": {"enabled": False}})
         print("created the customer portal settings")
     print(f"Stripe ({mode} mode) is ready. Next: a webhook endpoint for customer.subscription.* and checkout.session.completed\n"
           f"  local:  stripe listen --forward-to localhost:8090/api/webhook   (prints the signing secret)\n"

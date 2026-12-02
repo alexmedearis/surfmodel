@@ -1,4 +1,4 @@
-// Accounts (docs/business.md): sign in with Google or an emailed link, the 14-day Pro trial, Pro earned by
+// Accounts (docs/business.md): sign in with Google or an emailed link, Pro earned by
 // reporting sessions and adding cams, and the community data (surf reports, cams) in Firestore.
 // Classic script, after data.js: defines the global `Account`, and the account chip in the top bar.
 //
@@ -7,8 +7,12 @@
 const Account = (function () {
   const FB = SURF.firebase || null;
   const SDK = "https://www.gstatic.com/firebasejs/10.14.1/";
-  const TRIAL_DAYS = 14, REPORT_DAYS = 3, DAY = 864e5;
-  const A = {enabled: !!FB, failed: false, user: null, profile: null, TRIAL_DAYS, REPORT_DAYS};
+  const REPORT_DAYS = 3, DAY = 864e5;
+  // January 16 at midnight Pacific. Keep in sync with firebase/storage.rules and billing.py.
+  const LAUNCH_END = Date.parse("2027-01-16T00:00:00-08:00");
+  const launchOpen = () => Date.now() < LAUNCH_END;
+  const launchCheckoutPaused = () => launchOpen() && LAUNCH_END - Date.now() <= 49 * 60 * 60 * 1000;
+  const A = {enabled: !!FB, failed: false, user: null, profile: null, REPORT_DAYS, launchOpen, launchCheckoutPaused};
   const listeners = [];
   let readyNow, sdk;
   A.ready = new Promise(r => readyNow = r);
@@ -40,7 +44,7 @@ const Account = (function () {
   }
   const need = async () => { const s = await sdkReady; if (!s) throw new Error("accounts aren't available right now"); return s; };
 
-  // The account's record: created on first sign-in (its server time starts the trial).
+  // The account's record: created on first sign-in.
   async function profileOf(u) {
     const {fs, db} = sdk, ref = fs.doc(db, "users", u.uid);
     let s = await fs.getDoc(ref);
@@ -52,20 +56,19 @@ const Account = (function () {
   }
   A.refresh = async () => { if (A.user) { A.profile = await profileOf(A.user); emit(); } };
 
-  // {tier: dev | anon | paid | trial | pro | free, pro: bool, until: Date, daysLeft, billing}
+  // {tier: dev | anon | paid | pro | inactive, pro: bool, until: Date, daysLeft, billing}
   // paid: a Stripe subscription (billing.py sets paidUntil); pro: earned (credits.py sets proUntil)
   A.plan = () => {
     if (!A.enabled) return {tier: "dev", pro: true};
-    if (!A.user || !A.profile) return {tier: "anon", pro: false};
-    const p = A.profile, now = Date.now();
+    if (!A.user) return {tier: "anon", pro: false};
+    const p = A.profile || {}, now = Date.now();
     const billing = p.billing || null, paid = p.paidUntil ? p.paidUntil.toMillis() : 0;
     if (paid > now) return {tier: "paid", pro: true, until: new Date(paid), daysLeft: Math.ceil((paid - now) / DAY), billing,
                             customer: !!p.stripeCustomer};
-    const trialEnd = (p.created ? p.created.toMillis() : now) + TRIAL_DAYS * DAY;
-    const earned = p.proUntil ? p.proUntil.toMillis() : 0, until = Math.max(trialEnd, earned);
-    if (until <= now) return {tier: "free", pro: false, trialEnd: new Date(trialEnd), billing, customer: !!p.stripeCustomer};
-    return {tier: earned > trialEnd ? "pro" : "trial", pro: true, until: new Date(until),
-            trialEnd: new Date(trialEnd), daysLeft: Math.ceil((until - now) / DAY), billing, customer: !!p.stripeCustomer};
+    const until = p.proUntil ? p.proUntil.toMillis() : 0;
+    if (launchOpen() && until < LAUNCH_END) return {tier: "launch", pro: true, until: new Date(LAUNCH_END)};
+    return {tier: until > now ? "pro" : "inactive", pro: until > now, until: new Date(until),
+            daysLeft: Math.max(0, Math.ceil((until - now) / DAY)), billing, customer: !!p.stripeCustomer};
   };
   A.onChange = fn => { listeners.push(fn); A.ready.then(() => fn(A.plan())); };
   function emit() { const p = A.plan(); listeners.forEach(fn => fn(p)); }
@@ -88,7 +91,7 @@ const Account = (function () {
     const n = new URLSearchParams(location.search).get("next") || "";
     return /^\/(?:spots(?:\/[a-z0-9-]+)?\/?)?(?:\?[^#\s]*)?$/.test(n) ? n : "";    // only pages on this site
   };
-  A.signInPage = () => `account.html?next=${encodeURIComponent(location.pathname + location.search)}`;
+  A.signInPage = () => `/account.html?next=${encodeURIComponent(location.pathname + location.search)}`;
   A.nextPage = nextPage;
   A.signInGoogle = async () => { const {auth, au} = await need(); await auth.signInWithPopup(au, new auth.GoogleAuthProvider()); };
   A.sendLink = async email => {
@@ -161,10 +164,58 @@ const Account = (function () {
     const here = location.pathname.endsWith("account.html");
     const link = (cls, text, href = A.signInPage()) => `<a class="${cls}" href="${here ? "account.html" : href}">${text}</a>`;
     el.innerHTML = p.tier === "anon"
-      ? `<a class="nav-link" href="./#pricing">Pricing</a>` + link("acct-btn", "Sign in")
-      : link("acct-chip " + p.tier, p.tier === "trial" ? `Pro trial · ${p.daysLeft} day${p.daysLeft === 1 ? "" : "s"}`
-          : p.tier === "pro" ? `Pro · ${p.daysLeft} day${p.daysLeft === 1 ? "" : "s"}` : p.tier === "paid" ? "Pro" : "Free plan", "account.html");
+      ? `<a class="nav-link" href="/#pricing">${launchOpen() ? "Free launch" : "Pricing"}</a>` + link("acct-btn", "Sign in")
+      : link("acct-chip " + p.tier, p.tier === "pro" ? `Pro · ${p.daysLeft} day${p.daysLeft === 1 ? "" : "s"}` : p.tier === "paid" ? "Pro" : p.tier === "launch" ? "Your account" : "Membership", "account.html");
   }
-  A.onChange(chip);
+  function launchReminder(p) {
+    const dialog = document.getElementById("launch-reminder");
+    const banner = document.getElementById("launch-banner");
+    if (p.tier !== "anon" || !launchOpen()) {
+      dialog?.close();
+      if (banner) banner.hidden = true;
+      return;
+    }
+    if (A.failed || location.pathname === "/account.html") return;
+    if (banner) {
+      banner.hidden = false;
+    } else {
+      const notice = document.createElement("aside");
+      notice.id = "launch-banner";
+      notice.className = "launch-banner";
+      notice.setAttribute("aria-label", "Free launch");
+      notice.innerHTML = `<span>Free forecast access through January 15.</span> <a href="${A.signInPage()}">Sign up free <span aria-hidden="true">→</span></a>`;
+      document.querySelector("nav.site")?.before(notice);
+    }
+    if (dialog) return;
+
+    // First visit starts the clock. Record each display before opening the dialog.
+    const key = "surf.launch-reminder-at";
+    const week = 7 * DAY;
+    const now = Date.now();
+    try {
+      const last = Number(localStorage.getItem(key));
+      if (last > 0 && now - last < week) return;
+      localStorage.setItem(key, String(now));
+      if (!last) return;
+    } catch {
+      return;
+    }
+
+    const reminder = document.createElement("dialog");
+    reminder.id = "launch-reminder";
+    reminder.className = "card launch-reminder";
+    reminder.setAttribute("aria-labelledby", "launch-reminder-title");
+    reminder.setAttribute("aria-describedby", "launch-reminder-copy");
+    reminder.innerHTML = `
+      <h2 id="launch-reminder-title">Get free forecast access</h2>
+      <p id="launch-reminder-copy">Sign up to see every forecast and swell map through January 15. No card required.</p>
+      <div class="cta-row">
+        <a class="cta" href="${A.signInPage()}">Create a free account</a>
+        <form method="dialog"><button class="cta ghost" autofocus>Keep browsing</button></form>
+      </div>`;
+    document.body.append(reminder);
+    reminder.showModal();
+  }
+  A.onChange(p => { chip(p); launchReminder(p); });
   return A;
 })();

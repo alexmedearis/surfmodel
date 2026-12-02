@@ -202,7 +202,7 @@
     });
   }
 
-  Promise.all([getJSON(dataURL("spots/index.json")), getJSON(dataURL("spots/conditions.json"), true).catch(() => null)]).then(([d, c]) => {
+  Promise.all([getJSON(dataURL("spots/index.json")), Account.ready.then(() => Account.plan().pro ? getJSON(dataURL("spots/conditions.json"), true, true) : null).catch(() => null)]).then(([d, c]) => {
     SPOTS = d.spots;
     COND = Object.fromEntries((c?.spots || []).map(x => [x.slug, x]));
     TOP = Math.max(10, ...(c?.spots || []).flatMap(x => dailyPeaks(x.forecast || []).map(d => sizeAvg(d.lo, d.hi))));

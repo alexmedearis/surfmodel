@@ -9,7 +9,7 @@
   }
   const box = document.getElementById("nearby");
   if (!box) return;
-  Promise.all([getJSON(dataURL("spots/index.json")), getJSON(dataURL("spots/conditions.json"), true).catch(() => null)]).then(([d, c]) => {
+  Promise.all([getJSON(dataURL("spots/index.json")), Account.ready.then(() => Account.plan().pro ? getJSON(dataURL("spots/conditions.json"), true, true) : null).catch(() => null)]).then(([d, c]) => {
     const cond = Object.fromEntries((c?.spots || []).map(x => [x.slug, x]));
     const same = d.spots.filter(s => s.region === (d.spots.find(x => x.slug === DATA.slug) || {}).region);
     const i = same.findIndex(s => s.slug === DATA.slug);
