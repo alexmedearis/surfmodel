@@ -24,6 +24,7 @@ IMAGE="$REGION-docker.pkg.dev/$PROJECT/surf/surfmodel:$TAG"
 G="gcloud --project=$PROJECT --quiet"
 JOBS_SA="surf-jobs@$PROJECT.iam.gserviceaccount.com"
 SCHED_SA="surf-scheduler@$PROJECT.iam.gserviceaccount.com"
+SITE=${SITE_URL:-https://$PROJECT.web.app}   # where people use the site (the custom domain, once set)
 
 schedule() {                      # UTC cron for each job
   case "$1" in
@@ -56,11 +57,11 @@ done
 echo "== service surf-billing (payments; the site reaches it at /api through a Hosting rewrite)"
 $G run deploy surf-billing --region="$REGION" --image="$IMAGE" --command=python --args=billing.py \
    --service-account="$JOBS_SA" --allow-unauthenticated --cpu=1 --memory=512Mi --max-instances=3 \
-   --set-env-vars="GOOGLE_CLOUD_PROJECT=$PROJECT,SITE_URL=https://$PROJECT.web.app" \
+   --set-env-vars="^|^GOOGLE_CLOUD_PROJECT=$PROJECT|SITE_URL=$SITE|ALLOW_ORIGINS=$SITE,https://$PROJECT.web.app,https://$PROJECT.firebaseapp.com" \
    --set-secrets="STRIPE_SECRET_KEY=stripe-secret-key:latest,STRIPE_WEBHOOK_SECRET=stripe-webhook-secret:latest"
 
 echo "== website and Storage rules"
 python3 deploy/build_web.py "$ENV_NAME"
 firebase deploy --project "$PROJECT" --only hosting,storage,firestore --non-interactive
 
-echo "deployed $TAG to $ENV_NAME: https://$PROJECT.web.app"
+echo "deployed $TAG to $ENV_NAME: $SITE"
