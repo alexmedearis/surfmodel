@@ -19,6 +19,7 @@ import stripe
 PRODUCT = "KelpCowboy Pro"
 OLD_PRODUCT = "Surf model Pro"
 PRICES = {"kelpcowboy_monthly_200": (200, "month")}  # cents
+APP = "kelpcowboy"                                   # tags this app's Stripe objects in a shared account
 EVENTS = ["checkout.session.completed", "customer.subscription.created", "customer.subscription.updated",
           "customer.subscription.deleted"]
 
@@ -58,17 +59,22 @@ def main():
         p = stripe.Price.create(product=product.id, currency="usd", unit_amount=cents, recurring={"interval": interval},
                                 lookup_key=key, nickname=f"Pro {interval}ly")
         print(f"{key}: created {p.id}, ${cents / 100:.0f}/{interval}")
-    portals = list(stripe.billing_portal.Configuration.list(limit=100).auto_paging_iter())
-    for portal in portals:
-        if getattr(portal.business_profile, "headline", None) == OLD_PRODUCT:
-            stripe.billing_portal.Configuration.modify(portal.id, business_profile={"headline": PRODUCT})
-    if not portals:
-        stripe.billing_portal.Configuration.create(
-            business_profile={"headline": PRODUCT},
+    # KelpCowboy's own portal settings (tagged app=kelpcowboy; billing.py asks for them by that tag), so in a
+    # Stripe account shared with another business, subscribers never see that business's portal or plans
+    portals = list(stripe.billing_portal.Configuration.list(active=True, limit=100).auto_paging_iter())
+    ours = next((c for c in portals if (c.metadata or {}).get("app") == APP), None)
+    if ours is None:
+        ours = next((c for c in portals if getattr(c.business_profile, "headline", None) in (PRODUCT, OLD_PRODUCT)), None)
+        if ours is not None:
+            stripe.billing_portal.Configuration.modify(ours.id, business_profile={"headline": PRODUCT}, metadata={"app": APP})
+            print(f"tagged the existing {PRODUCT} portal settings {ours.id}")
+    if ours is None:
+        ours = stripe.billing_portal.Configuration.create(
+            business_profile={"headline": PRODUCT}, metadata={"app": APP},
             features={"payment_method_update": {"enabled": True}, "invoice_history": {"enabled": True},
                       "subscription_cancel": {"enabled": True, "mode": "at_period_end"},
                       "subscription_update": {"enabled": False}})
-        print("created the customer portal settings")
+        print(f"created the {PRODUCT} portal settings {ours.id}")
     if args.site:
         url = args.site.rstrip("/") + "/api/webhook"
         existing = [e for e in stripe.WebhookEndpoint.list(limit=100).auto_paging_iter() if e.url == url]

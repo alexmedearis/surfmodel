@@ -104,11 +104,24 @@ def checkout(uid, email, body, origin):
         params["customer_email"] = email
     return {"url": stripe.checkout.Session.create(**params).url}
 
+_portal = []
+def portal_config():
+    """KelpCowboy's own portal settings (billing_setup.py tags them app=kelpcowboy), never the Stripe account's
+    default, which may belong to another business sharing the account."""
+    if not _portal:
+        found = [c.id for c in stripe.billing_portal.Configuration.list(active=True, limit=100).auto_paging_iter()
+                 if (c.metadata or {}).get("app") == "kelpcowboy"]
+        if not found:
+            raise Fail(500, "no KelpCowboy portal settings in Stripe: run python billing_setup.py")
+        _portal.append(found[0])
+    return _portal[0]
+
 def portal(uid, origin):
     user = db().document(f"users/{uid}").get().to_dict() or {}
     if not user.get("stripeCustomer"):
         raise Fail(404, "no subscription on this account")
-    s = stripe.billing_portal.Session.create(customer=user["stripeCustomer"], return_url=f"{site(origin)}/account.html")
+    s = stripe.billing_portal.Session.create(customer=user["stripeCustomer"], configuration=portal_config(),
+                                             return_url=f"{site(origin)}/account.html")
     return {"url": s.url}
 
 def period_end(sub):
