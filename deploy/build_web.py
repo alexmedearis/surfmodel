@@ -28,9 +28,14 @@ def build(name):
         p = os.path.join(out, f)
         shutil.rmtree(p) if os.path.isdir(p) and not os.path.islink(p) else os.remove(p)
     shutil.copytree(os.path.join(HERE, "web"), out, dirs_exist_ok=True)
+    # sign-in runs through the site's own domain when it has one (Hosting serves /__/auth/handler there
+    # too), so Google's account picker says "continue to kelpcowboy.com", not <project>.firebaseapp.com.
+    # That domain's /__/auth/handler must be an authorized redirect URI of the project's OAuth web client.
+    site = env.get("SITE_URL", "").split("://")[-1].strip("/")
+    auth_domain = site or f"{env['PROJECT']}.firebaseapp.com"
     cfg = dict(env=name, storage=dict(host=env["STORAGE_HOST"], bucket=env["BUCKET"]),
                # accounts (js/account.js): the Firebase web app settings, and on a laptop the emulators
-               firebase=dict(apiKey=env["API_KEY"], authDomain=f"{env['PROJECT']}.firebaseapp.com",
+               firebase=dict(apiKey=env["API_KEY"], authDomain=auth_domain,
                              projectId=env["PROJECT"], storageBucket=env["BUCKET"]))
     # payments (billing.py): the site's own /api (a Hosting rewrite to Cloud Run), or a local server
     cfg["billing"] = env.get("BILLING_URL", "/api")
