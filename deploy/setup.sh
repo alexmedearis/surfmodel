@@ -46,6 +46,14 @@ $G projects add-iam-policy-binding "$PROJECT" --condition=None \
 $G projects add-iam-policy-binding "$PROJECT" --condition=None \
   --member="serviceAccount:$JOBS_SA" --role=roles/datastore.user >/dev/null
 
+echo "== bucket CORS (the site reads the forecasts from the browser; without this, downloads fail to fetch)"
+SITE=${SITE_URL:-https://$PROJECT.web.app}
+WWW=${SITE/https:\/\//https://www.}
+CORS=$(mktemp)
+printf '[{"origin": ["%s", "%s", "https://%s.web.app", "https://%s.firebaseapp.com", "http://localhost:5050"], "method": ["GET", "HEAD"], "responseHeader": ["Content-Type", "Range"], "maxAgeSeconds": 3600}]\n' \
+  "$SITE" "$WWW" "$PROJECT" "$PROJECT" > "$CORS"
+gcloud storage buckets update "gs://$BUCKET" --project="$PROJECT" --cors-file="$CORS" >/dev/null
+
 echo "== Stripe keys (Secret Manager): billing.py reads them; set the values with"
 echo "   printf %s sk_live_... | gcloud secrets versions add stripe-secret-key --data-file=- --project=$PROJECT"
 echo "   printf %s whsec_...   | gcloud secrets versions add stripe-webhook-secret --data-file=- --project=$PROJECT"
