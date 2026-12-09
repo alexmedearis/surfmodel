@@ -56,7 +56,7 @@ cloud-setup:         ## one-time setup of the cloud project: make cloud-setup (E
 deploy:              ## deploy jobs, schedules and the site: make deploy (ENV=prod by default)
 	deploy/deploy.sh $(ENV)
 cloud-job:           ## run a job in the cloud now and wait for it: make cloud-job JOB=all
-	. deploy/$(ENV).env && gcloud run jobs execute surf-nightly --project="$$PROJECT" --region="$$REGION" --args=$(JOB) --wait
+	deploy/run_job.sh $(ENV) $(JOB)
 
 docker-build:        ## build the jobs image
 	docker build -t $(IMAGE) .
