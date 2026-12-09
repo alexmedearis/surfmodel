@@ -62,7 +62,7 @@ def main():
     # KelpCowboy's own portal settings (tagged app=kelpcowboy; billing.py asks for them by that tag), so in a
     # Stripe account shared with another business, subscribers never see that business's portal or plans
     portals = list(stripe.billing_portal.Configuration.list(active=True, limit=100).auto_paging_iter())
-    ours = next((c for c in portals if (c.metadata or {}).get("app") == APP), None)
+    ours = next((c for c in portals if (c.metadata.to_dict() if c.metadata else {}).get("app") == APP), None)
     if ours is None:
         ours = next((c for c in portals if getattr(c.business_profile, "headline", None) in (PRODUCT, OLD_PRODUCT)), None)
         if ours is not None:

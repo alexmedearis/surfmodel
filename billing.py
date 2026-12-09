@@ -110,7 +110,7 @@ def portal_config():
     default, which may belong to another business sharing the account."""
     if not _portal:
         found = [c.id for c in stripe.billing_portal.Configuration.list(active=True, limit=100).auto_paging_iter()
-                 if (c.metadata or {}).get("app") == "kelpcowboy"]
+                 if (c.metadata.to_dict() if c.metadata else {}).get("app") == "kelpcowboy"]
         if not found:
             raise Fail(500, "no KelpCowboy portal settings in Stripe: run python billing_setup.py")
         _portal.append(found[0])
